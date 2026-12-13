@@ -102,6 +102,12 @@ Cada dominio tiene su propio CLAUDE.md con contexto específico.
 - FSM storage: `RedisStorage` si `REDIS_URL` está seteado, si no `MemoryStorage`
 
 ---
+
+## Operaciones (Railway / despliegue)
+
+- Usar el **MCP de Railway** en lugar del CLI: `list-variables`, `get-logs`, `list-deployments`, `describe-service`, `environment-status` (y `railway-agent` para flujos complejos). Evita `railway … --json` canalizado a Python con `timeout`.
+
+---
 #Flow principal para cualquier implementación en este sistema
 
 impact-analyzer  →  mapa completo dQué vas a tocar?    → impact-analyzer
