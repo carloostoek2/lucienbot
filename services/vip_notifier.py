@@ -98,12 +98,11 @@ async def on_vip_activated_admin_notify(payload: dict) -> None:
     subscription_id = payload.get("subscription_id") if isinstance(payload, dict) else None
     if not user_id or not subscription_id:
         logger.debug(
-            f"vip_notifier | on_vip_activated_admin_notify | user_id={user_id} | "
-            "result=missing_ids"
+            f"vip_notifier | on_vip_activated_admin_notify | user_id={user_id} | result=missing_ids"
         )
         return
     try:
-        from services import get_service, VIPService  # lazy (anti-circular import)
+        from services import VIPService, get_service  # lazy (anti-circular import)
 
         with get_service(VIPService) as svc:
             db = svc._get_db()
@@ -187,7 +186,7 @@ async def on_vip_activation_failed_admin_notify(payload: dict) -> None:
         )
         return
     try:
-        from services import get_service, VIPService  # lazy (anti-circular import)
+        from services import VIPService, get_service  # lazy (anti-circular import)
 
         with get_service(VIPService) as svc:
             db = svc._get_db()

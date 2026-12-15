@@ -20,11 +20,11 @@ Gestión de perfiles de usuarios.
 
 ## UserService API
 ```python
-- get_or_create_user(telegram_id, username, full_name)  # Obtener o crear
-- get_user(user_id)                    # Obtener por ID
-- get_user_by_telegram(telegram_id)   # Obtener por telegram_id
-- update_user(user_id, **kwargs)       # Actualizar
-- get_all_users()                      # Listar todos
+-get_or_create_user(telegram_id, username, full_name)  # Obtener o crear
+-get_user(user_id)  # Obtener por ID
+-get_user_by_telegram(telegram_id)  # Obtener por telegram_id
+-update_user(user_id, **kwargs)  # Actualizar
+-get_all_users()  # Listar todos
 ```
 
 ## Registro de Usuario Nuevo

@@ -90,6 +90,6 @@ async def handle_balance(callback: CallbackQuery):
 ```python
 async def handle_balance(callback: CallbackQuery):
     user = await session.get(User, callback.from_user.id)
-    user.besitos += 10          # ❌ Lógica de negocio
-    await session.commit()      # ❌ Acceso a DB
+    user.besitos += 10  # ❌ Lógica de negocio
+    await session.commit()  # ❌ Acceso a DB
 ```

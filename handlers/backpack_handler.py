@@ -12,6 +12,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from handlers.states.store_fulfillment_states import BackpackInputStates
 from keyboards.callback_data import (
     BackpackActivateVipCallback,
     BackpackDeliverCallback,
@@ -19,14 +20,13 @@ from keyboards.callback_data import (
     BackpackPurchaseDetailCallback,
     BackpackPurchasesPageCallback,
     BackpackReadChapterCallback,
-    BackpackSubmitInputCallback,
     BackpackRewardDetailCallback,
     BackpackRewardsPageCallback,
+    BackpackSubmitInputCallback,
     BackpackViewWaitlistCallback,
 )
 from keyboards.inline_keyboards import vip_access_keyboard
 from services import get_service
-from handlers.states.store_fulfillment_states import BackpackInputStates
 from services.backpack_service import BackpackService
 from services.story_service import StoryService
 from utils.admin import is_admin
@@ -622,9 +622,7 @@ async def process_backpack_input(message: Message, state: FSMContext):
         ok, msg = await backpack_service.submit_fulfillment_input(
             message.bot, message.from_user.id, fulfillment_id, message.text or ""
         )
-    if ok:
-        await state.clear()
-    elif msg in (
+    if ok or msg in (
         LucienVoice.fulfillment_input_already_submitted(),
         LucienVoice.store_order_not_found(),
     ):

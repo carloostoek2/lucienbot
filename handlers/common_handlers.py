@@ -111,7 +111,7 @@ async def cmd_start(message: Message):
             args = None
 
         # Registrar/actualizar usuario (para todos los demás casos)
-        db_user = user_service.get_or_create_user(
+        user_service.get_or_create_user(
             telegram_id=user.id,
             username=user.username,
             first_name=user.first_name,

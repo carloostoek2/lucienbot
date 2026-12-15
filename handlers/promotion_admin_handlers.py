@@ -68,7 +68,7 @@ def build_promotion_step_text(step: int, title: str, prompt: str, example: str =
     """Función pura (sin estado ni side-effects). Soporte para UI de admin promotions (wizard).
     1:1 de lógica previamente inline (item 2/35, arch-enforcer). Precedent item 8/9/34.
     """
-    text = f"<b>Paso {step} de 5:</b> {title}\n\n" f"{prompt}\n"
+    text = f"<b>Paso {step} de 5:</b> {title}\n\n{prompt}\n"
     if example:
         text += f"<i>Ejemplo: {example}</i>"
     return text
@@ -324,7 +324,7 @@ async def admin_promotions_menu(callback: CallbackQuery):
     with get_service(PromotionService) as promotion_service:
         stats = promotion_service.get_promotion_stats()
         logger.info(
-            f"promotion_admin_handlers | admin_promotions_menu | user_id={callback.from_user.id} | result=active={stats.get('active_promotions',0)} pending={stats.get('pending_interests',0)}"
+            f"promotion_admin_handlers | admin_promotions_menu | user_id={callback.from_user.id} | result=active={stats.get('active_promotions', 0)} pending={stats.get('pending_interests', 0)}"
         )
 
         keyboard = promotion_admin_keyboard()

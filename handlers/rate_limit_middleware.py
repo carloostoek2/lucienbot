@@ -34,9 +34,9 @@ import warnings
 
 # Re-export the canonical implementation (and the alias)
 from middlewares.rate_limiter import (
-    ThrottlingMiddleware,
-    RateLimiterMiddleware,
     _LIMITER_TTL,
+    RateLimiterMiddleware,
+    ThrottlingMiddleware,
 )
 
 warnings.warn(

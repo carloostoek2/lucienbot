@@ -223,8 +223,7 @@ async def _process_pending_mission_rewards():
                     )
             except Exception as exc:
                 logger.error(
-                    f"scheduler_service | pending_mission_rewards | user_id={user_id} | "
-                    f"error={exc}"
+                    f"scheduler_service | pending_mission_rewards | user_id={user_id} | error={exc}"
                 )
     finally:
         db.close()

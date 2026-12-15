@@ -12,6 +12,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from handlers.states.store_fulfillment_states import PurchaseInputStates
 from keyboards.callback_data import (
     ConfirmDirectBuyCallback,
     DirectBuyCallback,
@@ -22,7 +23,6 @@ from keyboards.callback_data import (
 )
 from keyboards.inline_keyboards import back_keyboard
 from services import get_service
-from handlers.states.store_fulfillment_states import PurchaseInputStates
 from services.store_service import StoreService
 from utils.admin import is_admin
 from utils.lucien_voice import LucienVoice
@@ -632,9 +632,7 @@ async def process_purchase_input(message: Message, state: FSMContext):
         ok, msg = await store_service.submit_purchase_input(
             message.bot, fulfillment_id, message.from_user.id, message.text or ""
         )
-    if ok:
-        await state.clear()
-    elif msg in (
+    if ok or msg in (
         LucienVoice.fulfillment_input_already_submitted(),
         LucienVoice.store_order_not_found(),
     ):

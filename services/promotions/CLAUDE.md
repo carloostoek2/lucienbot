@@ -25,12 +25,12 @@ Usuario → Ver promoción → Click "Me Interesa"
 
 ## PromotionService API
 ```python
-- create_promotion(...)                    # Crear promoción
-- get_active_promotions()                  # Promociones activas
-- express_interest(user_id, promotion_id) # Registrar interés
-- notify_admins(promotion_id)             # Notificar admins
-- block_user(user_id)                     # Bloquear usuario
-- is_user_blocked(user_id)                # Verificar bloqueo
+-create_promotion(...)  # Crear promoción
+-get_active_promotions()  # Promociones activas
+-express_interest(user_id, promotion_id)  # Registrar interés
+-notify_admins(promotion_id)  # Notificar admins
+-block_user(user_id)  # Bloquear usuario
+-is_user_blocked(user_id)  # Verificar bloqueo
 ```
 
 ## Reglas de Negocio

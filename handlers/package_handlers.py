@@ -767,7 +767,7 @@ async def confirm_create_package(callback: CallbackQuery, state: FSMContext):
                     return_context = json.loads(return_context_raw)
                     await state.update_data(**return_context["data"])
                     await callback.answer(
-                        f"Paquete creado pero no asignado — selecciónalo manualmente",
+                        "Paquete creado pero no asignado — selecciónalo manualmente",
                         show_alert=True,
                     )
                     if return_context["source"] == "product_wizard":

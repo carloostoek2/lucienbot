@@ -17,10 +17,10 @@ Sistema de puntos (besitos), niveles y recompensas.
 
 ## BesitoService API
 ```python
-- credit_besitos(user_id, amount, reason)  # Acreditar
-- debit_besitos(user_id, amount, reason)  # Debitar
-- get_balance(user_id)                     # Consultar saldo
-- get_transaction_history(user_id)         # Historial
+-credit_besitos(user_id, amount, reason)  # Acreditar
+-debit_besitos(user_id, amount, reason)  # Debitar
+-get_balance(user_id)  # Consultar saldo
+-get_transaction_history(user_id)  # Historial
 ```
 
 ## Reglas de Negocio

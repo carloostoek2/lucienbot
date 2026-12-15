@@ -555,8 +555,7 @@ class StoryService:
                     )
                     continue
                 logger.warning(
-                    f"story_service | execute_advance | user_id={user_id} | "
-                    f"result=integrity_failed"
+                    f"story_service | execute_advance | user_id={user_id} | result=integrity_failed"
                 )
                 return False, LucienVoice.story_payment_failed(), None
             except Exception:
@@ -613,8 +612,7 @@ class StoryService:
             )
 
         logger.info(
-            f"story_service | advance_to_node | user_id={user_id} | "
-            f"node_id={node_id} | result=ok"
+            f"story_service | advance_to_node | user_id={user_id} | node_id={node_id} | result=ok"
         )
         return True, None, progress
 

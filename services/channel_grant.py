@@ -157,8 +157,7 @@ async def grant_pending_request(db: Session, request: PendingRequest, bot) -> Gr
         if "USER_ALREADY_PARTICIPANT" in err:
             _commit_request_approved(db, request)
             logger.info(
-                f"channel_grant | already_participant | request_id={request_id} | "
-                f"user_id={user_id}"
+                f"channel_grant | already_participant | request_id={request_id} | user_id={user_id}"
             )
             return GrantResult(success=True, request_id=request_id)
         if "USER_CHANNELS_TOO_MUCH" in err:

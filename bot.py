@@ -25,9 +25,9 @@ from handlers import (
     anonymous_message_admin_router,
     # Phase 15 - Mochila
     backpack_router,
+    broadcast_router,
     # Fase 6 link - business connection de la dueña (emisor [LINK] hacia Diana)
     business_connection_router,
-    broadcast_router,
     # Phase 12 - Categorías de Tienda
     category_admin_handlers,
     channel_router,
@@ -90,15 +90,15 @@ from services.event_bus import (
 from services.game_service import on_besitos_awarded_game_award_observer
 from services.link_notifier import build_vip_kicked_payload, on_vip_kicked
 from services.nurture_service import on_vip_activated
-from services.vip_notifier import (
-    on_vip_activated_admin_notify,
-    on_vip_activation_failed_admin_notify,
-)
 from services.reward_service import on_besitos_awarded_rewards_observer
 from services.scheduler_service import get_scheduler
 from services.store_service import on_besitos_awarded_store_observer
 from services.story_service import on_besitos_awarded_from_gamification
 from services.streak_promotion_service import on_besitos_awarded_streak_promotion_observer
+from services.vip_notifier import (
+    on_vip_activated_admin_notify,
+    on_vip_activation_failed_admin_notify,
+)
 from services.vip_service import VIPService
 
 # Bot start time (Item 11 / observability-health). Captured as early as possible in the

@@ -65,6 +65,4 @@ def should_heal_message_id(
         return False
     if channel_id is None or broadcast.channel_id != channel_id:
         return False
-    if not message_id or message_id <= 0:
-        return False
-    return True
+    return bool(message_id and message_id > 0)

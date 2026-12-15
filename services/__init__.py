@@ -17,13 +17,15 @@ from .event_bus import (
     get_event_bus,
 )
 
-# Fase 6 link - payload helper (emisor [LINK] hacia Diana)
-from .link_notifier import build_vip_kicked_payload
-
+# Fase 4 - Tienda
+from .fulfillment_service import FulfillmentService
 from .game_service import GameService
 
 # Item 11 - Observability / Health (read-only best-effort; follows Analytics pattern)
 from .health_service import HealthService
+
+# Fase 6 link - payload helper (emisor [LINK] hacia Diana)
+from .link_notifier import build_vip_kicked_payload
 
 # Fase 3 - Misiones y Recompensas
 from .mission_service import MissionService
@@ -35,9 +37,6 @@ from .nurture_service import NurtureService
 from .package_service import PackageService
 from .reward_service import RewardService
 from .scheduler_service import SchedulerService
-
-# Fase 4 - Tienda
-from .fulfillment_service import FulfillmentService
 from .store_service import StoreService
 
 # Phase 17 - Promociones por Racha

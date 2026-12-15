@@ -862,7 +862,7 @@ async def process_reduce_input(message: Message, state: FSMContext):
         new_end = parse_reduce_end_date_input(message.text or "")
         if new_end is None:
             await message.answer(
-                "🎩 <b>Lucien:</b>\n\n" "<i>Fecha inválida. Use el formato DD/MM/YYYY.</i>",
+                "🎩 <b>Lucien:</b>\n\n<i>Fecha inválida. Use el formato DD/MM/YYYY.</i>",
                 parse_mode="HTML",
             )
             return

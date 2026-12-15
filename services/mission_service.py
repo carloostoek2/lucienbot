@@ -7,7 +7,7 @@ Gestiona la creacion, progreso y completacion de misiones.
 import html
 import logging
 from datetime import UTC, date, datetime, timedelta
-from enum import Enum
+from enum import StrEnum
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import desc, func
@@ -33,7 +33,7 @@ from utils.lucien_voice import LucienVoice
 logger = logging.getLogger(__name__)
 
 
-class MissionDeliveryResult(str, Enum):
+class MissionDeliveryResult(StrEnum):
     """Resultado de intento de entrega automática de recompensa de misión."""
 
     NEWLY_DELIVERED = "newly_delivered"

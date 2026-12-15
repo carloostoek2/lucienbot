@@ -132,6 +132,7 @@ async def try_deliver_vip_forward_message(
 ) -> tuple[bool, str | None]:
     """Intenta DM al candidato; reintenta sin teclado si el primer envío falla."""
     from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
+
     from utils.telegram_delivery import classify_bad_request_error, classify_forbidden_error
 
     for with_keyboard in (True, False):

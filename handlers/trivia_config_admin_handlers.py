@@ -220,7 +220,7 @@ async def trivia_config_process_value(message: Message, state: FSMContext):
             service.update_config(admin_id=message.from_user.id, **kwargs)
     except EconomyLimitError as exc:
         await message.answer(
-            f"🎩 Lucien:\n\nValor fuera de rango: {html.escape(str(exc))}. " f"Intente de nuevo...",
+            f"🎩 Lucien:\n\nValor fuera de rango: {html.escape(str(exc))}. Intente de nuevo...",
             reply_markup=cancel_keyboard(),
         )
         return

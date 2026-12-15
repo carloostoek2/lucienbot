@@ -757,7 +757,7 @@ async def toggle_button(callback: CallbackQuery, callback_data: ToggleButtonCall
             button = broadcast_service.get_broadcast_button(button_id)
         if button:
             # Re-invoke the edit view logic (simple re-send)
-            cb_data = EditButtonCallback(button_id=button_id)
+            EditButtonCallback(button_id=button_id)
             # hack to refresh: call the edit handler indirectly by faking
             # For cleanliness we just answer and user can go back
             pass
@@ -803,7 +803,7 @@ async def change_button_label_start(
 ):
     await state.update_data(editing_button_id=callback_data.button_id, editing_field="label")
     await callback.message.edit_text(
-        "🎩 Lucien:\n\n" "Envíe el nuevo texto para el botón (1-64 caracteres):",
+        "🎩 Lucien:\n\nEnvíe el nuevo texto para el botón (1-64 caracteres):",
         reply_markup=cancel_keyboard(),
     )
     await state.set_state(ButtonConfigStates.edit_waiting_field)
@@ -816,7 +816,7 @@ async def change_button_url_start(
 ):
     await state.update_data(editing_button_id=callback_data.button_id, editing_field="url")
     await callback.message.edit_text(
-        "🎩 Lucien:\n\n" "Envíe el nuevo enlace:",
+        "🎩 Lucien:\n\nEnvíe el nuevo enlace:",
         reply_markup=cancel_keyboard(),
     )
     await state.set_state(ButtonConfigStates.edit_waiting_field)

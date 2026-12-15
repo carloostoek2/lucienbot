@@ -284,7 +284,7 @@ async def _render_node(callback: CallbackQuery, node_id: int, story_service: Sto
     await callback.message.edit_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
     await callback.answer()
     logger.info(
-        f"story_user_handlers | show_node | user_id={user_id} | " f"node_id={node_id} | result=ok"
+        f"story_user_handlers | show_node | user_id={user_id} | node_id={node_id} | result=ok"
     )
 
 

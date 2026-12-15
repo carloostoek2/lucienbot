@@ -98,9 +98,9 @@ def _is_valid_reduce_args(days: int | None, new_end_date: datetime | None) -> bo
     """XOR days/new_end_date with days>=1. Función pura (sin estado ni side-effects)."""
     if (days is None) == (new_end_date is None):
         return False
-    if days is not None and (not isinstance(days, int) or days < 1):
-        return False
-    return True
+    if days is None:
+        return True
+    return isinstance(days, int) and days >= 1
 
 
 def _compute_reduced_end_candidate(
@@ -1120,7 +1120,7 @@ class VIPService:
         meta["invite_link"] = invite_link
         meta["channel_id"] = vip_channel.id
         logger.info(
-            f"vip_service | prepare_vip_reintegration_invite | user_id={user_id} | " f"result=ok"
+            f"vip_service | prepare_vip_reintegration_invite | user_id={user_id} | result=ok"
         )
         return True, LucienVoice.vip_reintegration_granted(invite_link), meta
 

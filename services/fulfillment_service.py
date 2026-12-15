@@ -15,6 +15,7 @@ from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
 
 from config.settings import bot_config
+from keyboards.inline_keyboards import vip_access_keyboard
 from models.database import SessionLocal
 from models.models import (
     DeliveryMode,
@@ -30,7 +31,6 @@ from models.models import (
     StoreWaitlistEntry,
     WaitlistStatus,
 )
-from keyboards.inline_keyboards import vip_access_keyboard
 from services.package_service import PackageService
 from services.story_service import StoryService
 from services.vip_service import VIPService
@@ -140,9 +140,12 @@ def _resolve_actions_available(
         actions.append("resend_vip_invite")
     if kind == FulfillmentKind.STORY_UNLOCK and status == FulfillmentStatus.FULFILLED:
         actions.append("read_chapter")
-    if kind == FulfillmentKind.WAITLIST_ENTRY and status == FulfillmentStatus.FULFILLED:
-        if auto_result.get("position") is not None:
-            actions.append("view_waitlist")
+    if (
+        kind == FulfillmentKind.WAITLIST_ENTRY
+        and status == FulfillmentStatus.FULFILLED
+        and auto_result.get("position") is not None
+    ):
+        actions.append("view_waitlist")
     return actions
 
 
