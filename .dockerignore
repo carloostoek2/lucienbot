@@ -1,0 +1,50 @@
+# VCS / CI / tooling metadata
+.git
+.gitignore
+.github
+.claude
+.grok
+.qwen
+.atl
+.planning
+.mcp.json
+.pre-commit-config.yaml
+
+# Local env and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+secrets
+
+# Python caches and virtualenvs
+__pycache__
+**/__pycache__
+*.py[cod]
+*.so
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+.coverage_html
+htmlcov
+.venv
+venv
+env
+ENV
+
+# Tests and local-only artifacts
+tests
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.deb
+*.deb.*
+browsh_*
+*.broken
+*.skill
+.critical_tests_stats.json
+run_critical_tests.py
+requirements-dev.txt
+: "08-testing-and-technical-debt"
