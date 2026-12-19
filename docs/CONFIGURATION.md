@@ -67,7 +67,8 @@ from config.settings import bot_config, messages_config, rate_limit_config
 
 ### Other configuration files
 
-- `railway.toml` (TOML) — Railway deployment definition:
+- **Stack actual en contenedores:** el runtime de producción es Docker Compose en `/home/ubuntu/stacks/lucienbot/` (fuente de verdad: `compose.yaml`). Ahí viven el `Dockerfile` del stack, `.env`/`app.env` (solo configuración no sensible), `secrets/` (directorio `700` con archivos `600`, montado en `/run/secrets`) y `entrypoint.sh`, que exporta `BOT_TOKEN`, `DATABASE_URL` y `REDIS_URL` desde los secretos. Las migraciones las aplica el servicio one-shot `lucienbot-migrate` con `alembic upgrade head` y son one-way. Detalle completo en [`docs/CONTENEDORES.md`](CONTENEDORES.md). Nunca leas, imprimas ni cites valores de `secrets/`, `.env` o `app.env`.
+- `railway.toml` (TOML) — **histórico/legado** de la definición de despliegue en Railway (detenido como respaldo frío; no es el entorno actual):
   ```toml
   [build]
   builder = "nixpacks"
@@ -129,15 +130,18 @@ There are no environment-specific dotenv files (`.env.development`, `.env.produc
   - Database connection pool (models/database.py): if `"postgresql"` appears in `DATABASE_URL`, a production-sized pool (`pool_size=30`, `max_overflow=50`, etc.) is configured; SQLite uses `check_same_thread=False`.
   - FSM storage (bot.py:create_storage): Redis when `REDIS_URL` is truthy; MemoryStorage otherwise.
     - Desde los commits directos `7ea274e` y `c4bec51`, `create_storage()` es async y hace `await redis_client.ping()` al arrancar (`socket_connect_timeout` y `socket_timeout` de 5 s). Si Redis no responde, cae de verdad a `MemoryStorage` con el warning `Redis connection failed (...) -- falling back to MemoryStorage`. Antes `Redis.from_url` no conectaba al construirse, el bot logueaba `RedisStorage` con la conexión rota y el fallo aparecía en el primer uso del FSM, en medio de un wizard.
-- Deployment platform configuration (Railway):
-  - `railway.toml` sets `NIXPACKS_PYTHON_VERSION = "3.12"` during build.
-  - The start command (`alembic upgrade head && python bot.py`) always runs migrations using the `DATABASE_URL` present at deploy time.
-  - Production PostgreSQL `DATABASE_URL` values are injected by the platform (not present in source). <!-- VERIFY: exact production DATABASE_URL hostname, credentials, and connection parameters are managed by the deployment platform -->
+- **Configuración actual del despliegue (Docker Compose):**
+  - El stack vive en `/home/ubuntu/stacks/lucienbot/` y se define en `compose.yaml`; la imagen es `lucienbot-bot:${IMAGE_TAG:-local}` y se construye con el `Dockerfile` del stack (`python:3.12-slim` fijada por digest).
+  - `app.env` y `.env` contienen solo configuración no sensible; los secretos viven en `secrets/` (`700`/`600`) y se montan en `/run/secrets`. `entrypoint.sh` exporta `BOT_TOKEN`, `DATABASE_URL` y `REDIS_URL` dentro de los contenedores que los necesitan.
+  - El servicio one-shot `lucienbot-migrate` corre `alembic upgrade head` antes de que arranque `lucienbot-bot`; las migraciones Alembic son one-way.
+  - El healthcheck del contenedor `lucienbot-bot` consulta `http://127.0.0.1:8080/health` dentro del propio contenedor. No hay puertos publicados: el bot usa polling.
+  - Railway es histórico/legado: su deployment está detenido como respaldo frío y su auto-deploy se desactivó el 2026-12-15. Ver [`docs/CONTENEDORES.md`](CONTENEDORES.md).
 - Alembic (`alembic/env.py`) explicitly loads the same `DATABASE_URL` via `bot_config` (after its own `load_dotenv()`).
 
 Python version expectations (as declared vs pinned):
 - `pyproject.toml`: `requires-python = ">=3.12"`
 - `runtime.txt`: `python-3.11.8`
-- Railway build: `3.12` (via nixpacks)
+- Dockerfile del stack: `3.12` (imagen `python:3.12-slim` fijada por digest)
+- Railway build (histórico): `3.12` (via nixpacks)
 
 All environment variable reads are centralized through `os.getenv` (or `os.environ.get` for the seed script helper); there are no other config sources at runtime.

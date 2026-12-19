@@ -1,21 +1,59 @@
-# 🚀 Guía de Despliegue - Lucien Bot
+# Guía de Despliegue - Lucien Bot
 
-Esta guía te ayudará a desplegar Lucien Bot en Railway de forma rápida y sencilla.
+> **Estado actual (2026-12-19):** el despliegue de producción es **Docker Compose** en `/home/ubuntu/stacks/lucienbot/` (fuente de verdad: `compose.yaml`). La operación diaria, el despliegue versionado, el autodeploy por push, los respaldos y las reglas de seguridad están en [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md) y en `/home/ubuntu/stacks/AGENTS.md`.
+>
+> **Railway está detenido** como respaldo frío y sin auto-deploy desde el 2026-12-15. Las secciones de Railway y systemd de este documento son **históricas/legado** y no deben usarse como guía del entorno actual. El rollback de emergencia a Railway solo se ejecuta con aprobación explícita y está documentado en `/home/ubuntu/repos/MIGRACION_RAILWAY_RUNBOOK.md`.
 
 ---
 
-## 📋 Requisitos Previos
+## Despliegue actual: Docker Compose
 
-1. Cuenta en [Railway](https://railway.app) (gratis)
+El stack de producción corre en `/home/ubuntu/stacks/lucienbot/` y el código vive en `/home/ubuntu/repos/lucienbot` (rama `main`). La documentación completa está en [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md).
+
+- **Contenedores:** `lucienbot-bot` (Python/aiogram, `python bot.py`, polling, healthcheck interno en `http://127.0.0.1:8080/health`, sin puertos publicados), `lucienbot-postgres`, `lucienbot-redis` y `lucienbot-migrate` (one-shot, `alembic upgrade head`).
+- **Red:** `lucienbot_net` (privada). Nada del stack está en la red `edge`.
+- **Imagen:** `lucienbot-bot:${IMAGE_TAG:-local}`, construida con `/home/ubuntu/stacks/lucienbot/Dockerfile` (base Python 3.12 fijada por digest en `/home/ubuntu/stacks/base-images.txt`).
+- **Secretos:** `/home/ubuntu/stacks/lucienbot/secrets/` (`700`/`600`) montados en `/run/secrets`; `entrypoint.sh` los exporta. `.env` y `app.env` solo contienen configuración no sensible. Nunca leas, imprimas ni cites sus valores.
+- **Datos:** volúmenes `pgdata` y `redisdata`. Las migraciones las aplica `lucienbot-migrate`; las migraciones Alembic son one-way.
+- **Respaldos:** `bot-backups.timer` diario 03:30 UTC y `bot-restore-test.timer` semanal domingo 04:30 UTC; dumps en `/home/ubuntu/backups/scheduled/`. Antes de cambios manuales, genera respaldo `pre-ajuste` en `/home/ubuntu/backups/pre-ajuste-<fecha>/lucienbot/`.
+- **Validaciones:** `/home/ubuntu/stacks/scripts/check-all.sh`.
+
+### Revisar y operar
+
+```bash
+stackctl list
+stackctl ps lucienbot
+stackctl health lucienbot
+stackctl logs lucienbot bot
+```
+
+En sesiones sin el grupo `docker` activo, usa `sg docker -c '...'` o el wrapper `stackctl`. Las operaciones mutantes (`restart`, `up`, `stop`, `deploy.sh`) requieren aprobación explícita. Está prohibido `docker compose down`, `down -v`, `docker volume rm`, `docker rm -f` y `prune`.
+
+### Despliegue versionado y autodeploy
+
+```bash
+/home/ubuntu/stacks/scripts/deploy.sh lucienbot [--tag <version>] [--skip-build] [--dry-run]
+```
+
+- Requiere aprobación explícita antes de ejecutarlo contra producción.
+- Respalda la base de datos, construye con tag `YYYYMMDD-<shortsha>` (o el tag indicado), levanta con `up -d` (nunca `down`/`down -v`), espera `healthy` y `lucienbot-migrate` con exit 0, corre smoke tests y hace rollback automático a `.last_successful_tag` si falla. El rollback restaura la imagen, no el esquema ni los datos migrados.
+- Un push a `main` dispara el webhook de GitHub → Komodo Action `autodeploy` → `autodeploy.sh lucienbot` → `git fetch` + `merge --ff-only` → `deploy.sh`. Si hay cambios locales sin commit en archivos versionados (`ALLOW_DIRTY=""`), autodeploy aborta sin tocar producción y avisa por Telegram. Para pausar, edita `ENABLED_STACKS` en `/home/ubuntu/stacks/scripts/autodeploy.conf`.
+- Cada cambio se commitea y se pushea a `main`; el push dispara el autodeploy en producción, así que deja el repo limpio antes de empujar y no reescribas historia publicada.
+
+---
+
+## Histórico: despliegue en Railway (detenido)
+
+> Esta sección conserva el procedimiento anterior a la migración a contenedores (2026-12-14). **No ejecutes estos pasos para operar producción.** Railway está detenido como respaldo frío; `railway.toml`, `Procfile` y `.railwayignore` quedan como legado. Para un rollback de emergencia a Railway, consulta `/home/ubuntu/repos/MIGRACION_RAILWAY_RUNBOOK.md` y pide aprobación explícita.
+
+### Requisitos previos (histórico)
+
+1. Cuenta en [Railway](https://railway.app)
 2. Cuenta en [GitHub](https://github.com)
 3. Bot de Telegram creado con [@BotFather](https://t.me/BotFather)
 4. IDs de administradores (obtener con [@userinfobot](https://t.me/userinfobot))
 
----
-
-## 🛤️ Opción 1: Despliegue en Railway (Recomendado)
-
-### Paso 1: Preparar el Repositorio
+### Paso 1: Preparar el repositorio
 
 ```bash
 # 1. Crear repositorio en GitHub
@@ -35,7 +73,7 @@ git push -u origin main
 4. Autoriza Railway y selecciona tu repositorio
 5. Railway detectará automáticamente la configuración
 
-### Paso 3: Configurar Variables de Entorno
+### Paso 3: Configurar variables de entorno
 
 En el dashboard de Railway, ve a tu proyecto → **Variables**:
 
@@ -71,9 +109,11 @@ FREE_CHANNEL_ID=@tu_canal_gratuito
 
 ---
 
-## 🖥️ Opción 2: VPS (Servidor Propio)
+## Histórico: VPS / systemd (no usado por producción actual)
 
-### Requisitos del Servidor
+> Referencia histórica de instalación manual en un servidor propio con `systemd`. El runtime actual no usa systemd.
+
+### Requisitos del servidor
 
 - Ubuntu 20.04+ / Debian 11+
 - Python 3.11+
@@ -111,7 +151,7 @@ nano .env  # Editar con tus valores
 python bot.py
 ```
 
-### Ejecutar como Servicio (systemd)
+### Ejecutar como servicio (systemd)
 
 ```bash
 # Crear archivo de servicio
@@ -119,6 +159,7 @@ sudo nano /etc/systemd/system/lucienbot.service
 ```
 
 Contenido:
+
 ```ini
 [Unit]
 Description=Lucien Bot - Telegram Bot
@@ -138,6 +179,7 @@ WantedBy=multi-user.target
 ```
 
 Activar:
+
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable lucienbot
@@ -152,178 +194,84 @@ sudo journalctl -u lucienbot -f
 
 ---
 
-## 🐳 Opción 3: Docker (Avanzado)
+## Histórico: ejemplo genérico de Docker (obsoleto)
 
-### Dockerfile
+La versión anterior de esta guía mostraba un `Dockerfile` genérico basado en `python:3.11-slim` y un `docker-compose.yml` con credenciales escritas en variables. No uses ese ejemplo como guía de producción: el stack real está en `/home/ubuntu/stacks/lucienbot/` y usa:
 
-```dockerfile
-FROM python:3.11-slim
+- `Dockerfile` con `python:3.12-slim` fijada por digest, usuario no root `app` y dependencias instaladas desde `requirements.txt`.
+- `compose.yaml` con `postgres`, `redis`, `migrate` (one-shot) y `bot`, límites de recursos, healthchecks, `no-new-privileges`, red privada `lucienbot_net` y secretos montados desde `/run/secrets`.
+- Imagen `lucienbot-bot:${IMAGE_TAG:-local}` y despliegue versionado con `deploy.sh`.
 
-WORKDIR /app
-
-# Instalar dependencias del sistema
-RUN apt-get update && apt-get install -y \
-    gcc \
-    libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copiar requirements
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Copiar código
-COPY . .
-
-# Ejecutar
-CMD ["python", "bot.py"]
-```
-
-### docker-compose.yml
-
-```yaml
-version: '3.8'
-
-services:
-  bot:
-    build: .
-    env_file:
-      - .env
-    volumes:
-      - ./data:/app/data
-    restart: unless-stopped
-    
-  # Opcional: PostgreSQL
-  db:
-    image: postgres:15-alpine
-    environment:
-      POSTGRES_USER: lucien
-      POSTGRES_PASSWORD: tu_password
-      POSTGRES_DB: lucienbot
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    restart: unless-stopped
-
-volumes:
-  postgres_data:
-```
-
-Ejecutar:
-```bash
-docker-compose up -d
-```
+Consulta [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md) para el detalle actual.
 
 ---
 
-## 📊 Monitoreo
+## Monitoreo
 
-### Logs en Railway
+### Actual (contenedores)
 
 ```bash
-# Ver logs en tiempo real
+stackctl list
+stackctl ps lucienbot
+stackctl health lucienbot
+stackctl logs lucienbot bot
+```
+
+El bot expone `/health` interno en `127.0.0.1:8080` dentro del contenedor para el healthcheck de Docker; no necesitas agregar un comando `/health` en Telegram.
+
+### Histórico: logs en Railway
+
+```bash
+# Ver logs en tiempo real (solo referencia histórica)
 railway logs -f
 ```
 
-### Healthcheck (Opcional)
-
-Agregar a `bot.py`:
-
-```python
-from aiogram import types
-
-@dp.message(Command("health"))
-async def health_check(message: types.Message):
-    """Endpoint para healthcheck"""
-    if message.from_user.id in bot_config.ADMIN_IDS:
-        await message.answer("✅ Lucien está operativo")
-```
-
 ---
 
-## 🔧 Troubleshooting
+## Troubleshooting
 
-### Problema: Bot no responde
+### Actual (contenedores)
+
+- **El bot no responde:** revisa `stackctl health lucienbot` y `stackctl logs lucienbot bot`. Confirma que `lucienbot-bot` esté `running`/`healthy`, que `lucienbot-migrate` haya terminado con exit 0 y que no haya otra instancia haciendo polling.
+- **Error de base de datos:** verifica `stackctl health lucienbot`, los logs de `lucienbot-postgres` y que `lucienbot-migrate` haya aplicado las migraciones. No borres volúmenes ni ejecutes `down -v`.
+- **Variables o secretos:** los secretos se montan desde `/home/ubuntu/stacks/lucienbot/secrets/` y los exporta `entrypoint.sh`; `.env`/`app.env` solo contienen configuración no sensible. No imprimas sus valores. Si cambias configuración, el reinicio o redespliegue requiere aprobación explícita.
+- **Ruido de APScheduler:** al reiniciar sobre el jobstore restaurado puede aparecer `duplicate key ... apscheduler_jobs_pkey`; es ruido no fatal y el scheduler actualiza los 17 jobs.
+- **Rollback:** `deploy.sh` restaura automáticamente la última imagen sana; recuerda que las migraciones son one-way y no se revierten con el rollback de imagen. Para un rollback de emergencia a Railway, usa `/home/ubuntu/repos/MIGRACION_RAILWAY_RUNBOOK.md` solo con aprobación explícita.
+
+### Histórico: troubleshooting en Railway
 
 ```bash
-# Verificar logs
+# Verificar logs (referencia histórica)
 railway logs
 
-# Verificar token
-# Asegúrate de que BOT_TOKEN sea correcto
-
-# Verificar que el bot no esté duplicado
-# Solo una instancia debe ejecutarse
-```
-
-### Problema: Error de base de datos
-
-```bash
-# Si usas SQLite en Railway, asegúrate de que
-# el directorio tenga permisos de escritura
-
-# Mejor opción: usar PostgreSQL
-# Railway crea una instancia automáticamente
-```
-
-### Problema: Variables de entorno no cargan
-
-```bash
-# Verificar que las variables estén configuradas
+# Verificar variables (referencia histórica)
 railway variables
-
-# Reiniciar deploy
-railway up
 ```
+
+- **Bot no responde:** verifica el token y que no haya dos instancias del bot.
+- **Error de base de datos:** si usas SQLite, confirma permisos de escritura; la opción recomendada históricamente era PostgreSQL.
+- **Variables o deploy:** en Railway se reiniciaba con `railway up`; en el entorno actual usa `deploy.sh` con aprobación.
 
 ---
 
-## 🔄 Actualizaciones
+## Costos (referencia histórica)
 
-### Actualizar en Railway
+> Esta tabla refleja la comparación de la guía anterior y no aplica al servidor local en contenedores.
 
-```bash
-# 1. Hacer cambios localmente
-git add .
-git commit -m "Nueva funcionalidad"
-git push origin main
-
-# 2. Railway detecta automáticamente y redeploya
-```
-
-### Actualizar en VPS
-
-```bash
-# 1. Entrar al directorio
-cd ~/lucienbot
-
-# 2. Actualizar código
-git pull origin main
-
-# 3. Actualizar dependencias
-source venv/bin/activate
-pip install -r requirements.txt
-
-# 4. Reiniciar servicio
-sudo systemctl restart lucienbot
-```
-
----
-
-## 💰 Costos
-
-| Plataforma | Costo | Recomendación |
-|------------|-------|---------------|
-| Railway | $5/mes (starter) | ✅ Recomendado |
+| Plataforma | Costo | Recomendación histórica |
+|------------|-------|-------------------------|
+| Railway | $5/mes (starter) | Referencia histórica |
 | Railway (free) | $0 (límites) | Para pruebas |
 | VPS (DigitalOcean) | $6/mes | Alternativa |
 | VPS (AWS/GCP) | Variable | Enterprise |
 
 ---
 
-## 📞 Soporte
+## Soporte
 
 - Issues: [GitHub Issues](https://github.com/carlostoek/lucienbot/issues)
 - Telegram: Contactar a desarrollador
 
 ---
 
-**¡Lucien está listo para servir a Diana!** 🎩✨
+**¡Lucien está listo para servir a Diana!**

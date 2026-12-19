@@ -1,9 +1,14 @@
 # 🎩 AGENTS.md - Documentación Técnica de Lucien Bot
 
-> **Versión:** 1.0  
-> **Última actualización:** Marzo 2026  
-> **Autor:** Carlos Toek  
+> **Versión:** 1.0
+>
+> **Última actualización:** Diciembre 2026
+>
+> **Autor:** Carlos Toek
+>
 > **Para:** Señorita Kinky (Diana Hernández)
+
+> **Estado del despliegue (2026-12-19):** producción corre en **Docker Compose** en `/home/ubuntu/stacks/lucienbot/` (fuente de verdad: `compose.yaml`), con el bot en polling y sin puertos publicados. Railway está detenido como respaldo frío (sin auto-deploy desde el 2026-12-15) y systemd no se usa para el runtime actual. Consulta [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md) y `/home/ubuntu/stacks/AGENTS.md` para operación, despliegue, respaldos y reglas. Las secciones de Railway, VPS/systemd y el ejemplo genérico de Docker de este documento son **históricos/legado**.
 
 ---
 
@@ -148,8 +153,9 @@ lucien_bot/
 ├── .env.example                # Ejemplo de variables de entorno
 ├── .env                        # Variables de entorno (NO SUBIR A GIT)
 ├── requirements.txt            # Dependencias Python
-├── railway.toml                # Configuración Railway
-├── Procfile                    # Configuración de proceso
+├── railway.toml                # Configuración Railway (legado; no es el entorno actual)
+├── Procfile                    # Configuración de proceso (legado)
+├── docs/CONTENEDORES.md        # Operación actual en contenedores
 └── README.md                   # Documentación general
 ```
 
@@ -360,22 +366,39 @@ VIP_CHANNEL_ID=@divan_de_diana
 FREE_CHANNEL_ID=@senorita_kinky_free
 ```
 
-### Configuración de Railway (railway.toml)
+### Configuración actual: contenedores
 
-Ver archivo `railway.toml` en raíz del proyecto.
+El runtime actual se configura en `/home/ubuntu/stacks/lucienbot/compose.yaml`, `.env`/`app.env` (solo configuración no sensible) y `secrets/` (montados en `/run/secrets`). El `Dockerfile` está en `/home/ubuntu/stacks/lucienbot/Dockerfile`. Detalle completo en [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md).
+
+### Configuración de Railway (legado)
+
+`railway.toml` en la raíz del proyecto es legado del despliegue anterior. Railway está detenido como respaldo frío y no es el entorno actual.
 
 ---
 
 ## 🚀 Despliegue
 
-### Opción 1: Railway (Recomendado)
+### Actual: Docker Compose (`/home/ubuntu/stacks/lucienbot`)
+
+El stack de producción usa `compose.yaml` en `/home/ubuntu/stacks/lucienbot/` con los contenedores `lucienbot-bot`, `lucienbot-postgres`, `lucienbot-redis` y `lucienbot-migrate` (one-shot, `alembic upgrade head`). La imagen es `lucienbot-bot:${IMAGE_TAG:-local}` y se construye con `/home/ubuntu/stacks/lucienbot/Dockerfile` (Python 3.12 fijado por digest). No hay puertos publicados: el bot usa polling en la red privada `lucienbot_net`.
+
+- Operación diaria, respaldos, validaciones y reglas de seguridad: [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md) y `/home/ubuntu/stacks/AGENTS.md`.
+- Revisar estado: `stackctl list`, `stackctl ps lucienbot`, `stackctl health lucienbot`, `stackctl logs lucienbot bot`.
+- Despliegue versionado: `/home/ubuntu/stacks/scripts/deploy.sh lucienbot [--tag <version>] [--skip-build] [--dry-run]` (con aprobación explícita). Respalda la DB, construye con tag, levanta con `up -d`, espera `healthy`/one-shot exit 0, corre smoke tests y hace rollback de imagen a `.last_successful_tag` si falla. Las migraciones Alembic son one-way.
+- Auto-deploy: un push a `main` dispara Komodo Action `autodeploy` → `autodeploy.sh lucienbot` → `deploy.sh`. Si hay cambios locales sin commit en archivos versionados (`ALLOW_DIRTY=""`), aborta y avisa por Telegram. Cada cambio se commitea y se pushea a `main`; el push dispara el autodeploy en producción, así que deja el repo limpio antes de empujar.
+- Prohibido: `docker compose down`, `down -v`, `docker volume rm`, `docker rm -f`, `prune` y cualquier mutación sin aprobación explícita.
+- Rollback de emergencia a Railway: solo con aprobación explícita, ver `/home/ubuntu/repos/MIGRACION_RAILWAY_RUNBOOK.md`.
+
+### Histórico: Railway (detenido)
+
+> No es el entorno actual. Railway está detenido como respaldo frío y sin auto-deploy desde el 2026-12-15; `railway.toml`, `Procfile` y `.railwayignore` son legado. Se conserva el procedimiento anterior como referencia histórica.
 
 1. Crear cuenta en [Railway](https://railway.app)
 2. Conectar repositorio GitHub
 3. Configurar variables de entorno en dashboard
 4. Deploy automático en cada push
 
-### Opción 2: Servidor VPS
+### Histórico: servidor VPS / systemd (no usado por producción actual)
 
 ```bash
 # 1. Clonar repositorio
@@ -398,17 +421,9 @@ nano .env  # Editar variables
 python bot.py
 ```
 
-### Opción 3: Docker (Próximamente)
+### Nota sobre el antiguo ejemplo Docker
 
-```dockerfile
-# Dockerfile
-FROM python:3.11-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-COPY . .
-CMD ["python", "bot.py"]
-```
+El despliegue actual sí es Docker Compose, en `/home/ubuntu/stacks/lucienbot/`, con `postgres`, `redis`, `migrate` (one-shot) y `bot`, secretos en `secrets/`, límites de recursos y healthchecks. No uses el ejemplo genérico anterior con `python:3.11-slim`; consulta [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md) y el `Dockerfile`/`compose.yaml` reales del stack.
 
 ---
 
@@ -523,7 +538,9 @@ def test_credit_besitos():
 
 - [Documentación aiogram](https://docs.aiogram.dev/)
 - [SQLAlchemy ORM](https://docs.sqlalchemy.org/)
-- [Railway Docs](https://docs.railway.app/)
+- [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md) — operación actual en contenedores
+- `/home/ubuntu/stacks/AGENTS.md` — reglas del host
+- [Railway Docs](https://docs.railway.app/) — referencia histórica; Railway no es el entorno actual
 - [Brief de Marca](./brief.md)
 
 ---
@@ -542,6 +559,10 @@ def test_credit_besitos():
 - HealthService (Item 11 / 29-observability-health): read-only best-effort checks (DB/bot/channels/scheduler/EventBus/critical sanity/backup), /health JSON (optional), admin "🛡️ Pulso del reino" + terminal script; follows Analytics al pie; 0 impact on 3 crit + atomicity/EventBus/get_service contracts. (tirón 29 / third of pool of 4)
 - Hardener agile standard codified (pools max 4, exact 6-agent seq per item + documentador at close for ROADMAP/learnings, GSD pre inside agents, self-check PASSED, arch "PASS WITH NOTES 0 critical", test-guardian "suite protege adecuadamente", pool phrase verbatim, 0/0/0 scope, 3 crit protected). See root CLAUDE.md "Hardener Workflow" section + decisions.md adoption entry + handlers/CLAUDE (1svc + puros pattern from Items 7-9/25-27) + services/CLAUDE (Health precedent) + .claude/agents/{documentador,claude-md-sync}.md + .planning/HARDENING_ROADMAP.md (updated by documentador) + tirón SUMMARYs/PLANs 27-29. claude-md-sync agent used for CLAUDE reality sync + seating the standard (reduce full GSD dep for this scope while preserving core rules).
 - Current details for hardening/workflow live in root CLAUDE.md, services/CLAUDE.md, handlers/CLAUDE.md, decisions.md, ROADMAP (not duplicated in this high-level AGENTS.md).
+
+### 2026-12-19 (Documentación de contenedores)
+- Se documenta el runtime actual en Docker Compose (`/home/ubuntu/stacks/lucienbot/`): servicios, límites, salud, secretos, operación con `stackctl`, despliegue versionado con `deploy.sh`, autodeploy por push vía Komodo, respaldos, validaciones y reglas de seguridad en `docs/CONTENEDORES.md`.
+- README, CLAUDE.md, DEPLOY.md y AGENTS.md se actualizan para reflejar contenedores como entorno actual y dejar Railway/systemd como históricos/legado.
 
 ---
 

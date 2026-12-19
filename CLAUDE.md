@@ -103,9 +103,19 @@ Cada dominio tiene su propio CLAUDE.md con contexto específico.
 
 ---
 
-## Operaciones (Railway / despliegue)
+## Operaciones en contenedores
 
-- Usar el **MCP de Railway** en lugar del CLI: `list-variables`, `get-logs`, `list-deployments`, `describe-service`, `environment-status` (y `railway-agent` para flujos complejos). Evita `railway … --json` canalizado a Python con `timeout`.
+El runtime actual de Lucien Bot es Docker Compose en `/home/ubuntu/stacks/lucienbot/` (fuente de verdad: `compose.yaml`), no Railway. El detalle completo está en [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md) y las reglas del host en `/home/ubuntu/stacks/AGENTS.md`.
+
+- **Servicios:** `lucienbot-bot` (Python/aiogram, polling, healthcheck interno `http://127.0.0.1:8080/health`, sin puertos publicados), `lucienbot-postgres`, `lucienbot-redis` y `lucienbot-migrate` one-shot (`alembic upgrade head`). Red propia `lucienbot_net`; nada en la red `edge`.
+- **Estado y logs (solo lectura):** `stackctl list`, `stackctl ps lucienbot`, `stackctl health lucienbot`, `stackctl logs lucienbot bot` (o `postgres`, `redis`, `migrate`). En sesiones sin grupo `docker` activo, usa `sg docker -c '...'` o el wrapper `/home/ubuntu/stacks/scripts/stackctl`.
+- **Despliegue:** `/home/ubuntu/stacks/scripts/deploy.sh lucienbot [--tag <version>] [--skip-build] [--dry-run]` (requiere aprobación explícita). Respalda la DB, construye con tag `YYYYMMDD-<shortsha>` (o el tag indicado), hace `up -d`, espera `healthy`/one-shot exit 0, corre smoke tests y hace rollback a `.last_successful_tag` si falla. Las migraciones Alembic son one-way.
+- **Auto-deploy:** un push a `main` dispara el webhook de GitHub → Komodo Action `autodeploy` → `autodeploy.sh lucienbot` → `git fetch` + `merge --ff-only` → `deploy.sh`. Si hay cambios locales sin commit en archivos versionados (`ALLOW_DIRTY=""`), aborta y avisa por Telegram. Pausa con `ENABLED_STACKS` en `/home/ubuntu/stacks/scripts/autodeploy.conf`. Cada cambio se commitea y se pushea a `main`; el push dispara el auto-deploy en producción, así que deja el repo limpio antes de empujar.
+- **Secretos:** están en `/home/ubuntu/stacks/lucienbot/secrets/` (`700`/`600`) y se montan en `/run/secrets`; `entrypoint.sh` los exporta. Nunca leas, imprimas, copies ni cites valores de `secrets/`, `.env` o `app.env`. `.env`/`app.env` solo contienen configuración no sensible.
+- **Prohibido:** `docker compose down`, `down -v`, `docker volume rm`, `docker rm -f`, `prune`; reiniciar, detener, reconstruir, migrar o desplegar sin aprobación explícita; `docker exec` arbitrario; tocar `cloudflared-edge` o el stack `edge`.
+- **Respaldos:** `bot-backups.timer` diario 03:30 UTC y `bot-restore-test.timer` semanal domingo 04:30 UTC; dumps en `/home/ubuntu/backups/scheduled/`. Antes de cambios manuales, respaldo `pre-ajuste` en `/home/ubuntu/backups/pre-ajuste-<fecha>/lucienbot/`.
+- **Validaciones:** `/home/ubuntu/stacks/scripts/check-all.sh` (compose config, permisos de secretos, ruff/ruff-format/mypy/bandit si están instalados, pytest + cobertura con `--cov-fail-under=70` en contenedor efímero aislado con `DATABASE_URL=sqlite:////tmp/ci_test.db` y `BOT_TOKEN=ci-dummy-token`; selección tipo CI). El CI de GitHub usa `--cov-fail-under=30` con deselects; los resultados pueden diferir.
+- **Railway:** deployment detenido como respaldo frío y auto-deploy desactivado desde el 2026-12-15. No es el entorno actual; `railway.toml`, `Procfile` y `.railwayignore` son legado. No uses el MCP de Railway para el runtime actual. El rollback de emergencia está en `/home/ubuntu/repos/MIGRACION_RAILWAY_RUNBOOK.md` (solo con aprobación explícita).
 
 ---
 #Flow principal para cualquier implementación en este sistema

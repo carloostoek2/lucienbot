@@ -183,9 +183,14 @@ for rev in reversed(list(script.walk_revisions())):
 "
 ```
 
-### Base de datos de producción (Railway PostgreSQL)
+### Base de datos de producción (PostgreSQL local del stack)
 
-- `postgresql://postgres:<password>@gondola.proxy.rlwy.net:53750/railway`
+El entorno actual usa el contenedor `lucienbot-postgres` del stack Docker en `/home/ubuntu/stacks/lucienbot/` (fuente de verdad: `compose.yaml`). Los datos viven en el volumen `pgdata`; la base de datos y las credenciales están en `/home/ubuntu/stacks/lucienbot/secrets/` y la conexión es interna por la red `lucienbot_net`. El bot y `lucienbot-migrate` reciben la conexión como secreto `database_url` montado en `/run/secrets` y exportado como `DATABASE_URL` por `entrypoint.sh`.
+
+- **Regla de seguridad:** nunca pidas, imprimas ni cites el valor de `DATABASE_URL` ni cadenas de conexión con credenciales; no leas ni muestres el contenido de `secrets/`, `.env` o `app.env`. Tampoco pases credenciales por argumentos de `docker`/`docker compose`.
+- Para consultar la base de datos, usa el procedimiento operativo con aprobación explícita y sin exponer secretos; consulta [`docs/CONTENEDORES.md`](../docs/CONTENEDORES.md) y `/home/ubuntu/stacks/AGENTS.md`.
 - Ver valores de un enum: `SELECT enumlabel FROM pg_enum WHERE enumtypid = (SELECT oid FROM pg_type WHERE typname = '<enum_name>') ORDER BY enumlabel;`
 - Ver constraint único: `SELECT conname FROM pg_constraint WHERE conrelid = '<table>'::regclass AND contype = 'u';`
 - Ver versión: `SELECT * FROM alembic_version;`
+
+**Histórico (Railway):** la base de datos de producción era PostgreSQL en Railway; ese entorno está detenido como respaldo frío y no debe usarse para operar el bot actual. Las migraciones Alembic son one-way.

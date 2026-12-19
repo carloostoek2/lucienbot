@@ -1,5 +1,7 @@
 # Guía de Migración a Producción - Lucien Bot
 
+> **Documento histórico/legado (2026-12-19).** Esta guía describe una migración anterior a Railway. Railway está detenido como respaldo frío y no es el entorno actual: el runtime de producción es Docker Compose en `/home/ubuntu/stacks/lucienbot/` (servicio one-shot `lucienbot-migrate` con `alembic upgrade head` y `lucienbot-bot` en polling). La operación actual, los respaldos y las reglas de seguridad están en [`docs/CONTENEDORES.md`](CONTENEDORES.md) y `/home/ubuntu/stacks/AGENTS.md`. No ejecutes los comandos de Railway de este documento contra producción.
+
 Este documento describe los pasos para migrar la configuración de gamificación desde el entorno local a Railway (producción).
 
 ---

@@ -5,7 +5,7 @@ This guide walks you through setting up Lucien Bot locally so you can run the Te
 
 ## Prerequisites
 
-- **Python** >= 3.12 (enforced by `pyproject.toml` `requires-python`; CI matrix and Railway build pin 3.12)
+- **Python** >= 3.12 (enforced by `pyproject.toml` `requires-python`; CI matrix and the stack image pin 3.12)
 - **pip** and **venv** (included with Python 3)
 - **git** (to clone the repository)
 - A Telegram account and access to [@BotFather](https://t.me/BotFather) to obtain a bot token
@@ -84,7 +84,7 @@ Send `/start` to your bot in Telegram to verify it is running.
 
 - **Database tables missing (fresh clone)**
   - Error: `OperationalError: no such table: users` (or similar) on first interaction
-  - Fix: Run `alembic upgrade head` before (or after) the first `python bot.py`. The production start command in `railway.toml` always does this.
+  - Fix: Run `alembic upgrade head` before (or after) the first `python bot.py`. En producción, el servicio one-shot `lucienbot-migrate` del stack Docker en `/home/ubuntu/stacks/lucienbot/` ejecuta `alembic upgrade head` antes de arrancar `lucienbot-bot`; consulta [`docs/CONTENEDORES.md`](CONTENEDORES.md). Railway queda como histórico/legado.
 
 - **Virtual environment not activated**
   - Error: `ModuleNotFoundError: No module named 'aiogram'` or `alembic: command not found`
