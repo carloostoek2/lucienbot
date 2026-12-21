@@ -130,6 +130,50 @@ class TestConfirmAndSendBroadcast:
         bot.send_message.assert_not_awaited()
 
     @patch("handlers.broadcast_handlers.get_service")
+    async def test_sends_sticker_without_text_or_parse_mode(self, mock_get_service):
+        """Sticker sin texto es válido y usa send_sticker sin caption/parse_mode."""
+        broadcast_svc = MagicMock()
+        broadcast_svc.create_broadcast_message.return_value = MagicMock(id=9)
+        broadcast_svc.get_reaction_emoji.return_value = MagicMock(id=1, emoji="💋")
+        broadcast_svc.update_broadcast_message_id.return_value = True
+        mock_ctx = MagicMock()
+        mock_ctx.__enter__.return_value = broadcast_svc
+        mock_get_service.return_value = mock_ctx
+
+        bot = AsyncMock()
+        bot.send_sticker = AsyncMock(return_value=MagicMock(message_id=66))
+
+        state = AsyncMock()
+        state.get_data = AsyncMock(
+            return_value={
+                "channel_id": -100123,
+                "channel_name": "Test",
+                "text": "",
+                "has_attachment": True,
+                "attachment_type": "sticker",
+                "attachment_file_id": "sticker_abc",
+                "selected_emojis": [1],
+                "is_protected": True,
+            }
+        )
+        state.clear = AsyncMock()
+        callback = _make_confirm_callback()
+
+        await confirm_and_send_broadcast(callback, state, bot)
+
+        bot.send_sticker.assert_awaited_once()
+        kwargs = bot.send_sticker.await_args.kwargs
+        assert kwargs.get("chat_id") == -100123
+        assert kwargs.get("sticker") == "sticker_abc"
+        assert kwargs.get("protect_content") is True
+        assert kwargs.get("reply_markup") is not None
+        assert "caption" not in kwargs
+        assert "parse_mode" not in kwargs
+        bot.send_message.assert_not_awaited()
+        broadcast_svc.update_broadcast_message_id.assert_called_once_with(9, 66)
+        state.clear.assert_awaited_once()
+
+    @patch("handlers.broadcast_handlers.get_service")
     async def test_tracking_failed_shows_alert_without_success_notify(self, mock_get_service):
         """Mensaje enviado pero message_id no persistido: alerta admin, sin confirmación exitosa."""
         broadcast_svc = MagicMock()
@@ -418,3 +462,101 @@ class TestValidateBroadcastContentForSend:
             validate_broadcast_content_for_send({"text": "x" * 4096, "has_attachment": False})
             is None
         )
+
+    def test_allows_sticker_without_text(self):
+        assert (
+            validate_broadcast_content_for_send(
+                {
+                    "text": "",
+                    "has_attachment": True,
+                    "attachment_type": "sticker",
+                    "attachment_file_id": "sticker_x",
+                }
+            )
+            is None
+        )
+
+    def test_rejects_sticker_combined_with_text(self):
+        error = validate_broadcast_content_for_send(
+            {
+                "text": "Hola",
+                "has_attachment": True,
+                "attachment_type": "sticker",
+                "attachment_file_id": "sticker_x",
+            }
+        )
+        assert error is not None
+        assert "sticker" in error.lower()
+
+
+@pytest.mark.asyncio
+class TestBroadcastStickerCapture:
+    async def test_waiting_text_accepts_sticker_and_advances_to_reactions(self):
+        from handlers.broadcast_handlers import BroadcastStates, process_broadcast_text
+
+        sticker = MagicMock(file_id="stk_step1")
+        message = MagicMock(spec=TgMessage)
+        message.sticker = sticker
+        message.answer = AsyncMock()
+
+        state = AsyncMock()
+        state.update_data = AsyncMock()
+        state.set_state = AsyncMock()
+
+        await process_broadcast_text(message, state)
+
+        state.update_data.assert_awaited_once_with(
+            text="",
+            has_attachment=True,
+            attachment_type="sticker",
+            attachment_file_id="stk_step1",
+        )
+        state.set_state.assert_awaited_once_with(BroadcastStates.waiting_reaction_decision)
+
+    async def test_waiting_attachment_accepts_sticker_without_text(self):
+        from handlers.broadcast_handlers import BroadcastStates, process_attachment
+
+        message = MagicMock(spec=TgMessage)
+        message.photo = None
+        message.video = None
+        message.document = None
+        message.animation = None
+        message.sticker = MagicMock(file_id="stk_step2")
+        message.answer = AsyncMock()
+
+        state = AsyncMock()
+        state.get_data = AsyncMock(return_value={"text": "   "})
+        state.update_data = AsyncMock()
+        state.set_state = AsyncMock()
+
+        await process_attachment(message, state)
+
+        state.update_data.assert_awaited_once_with(
+            has_attachment=True,
+            attachment_type="sticker",
+            attachment_file_id="stk_step2",
+        )
+        state.set_state.assert_awaited_once_with(BroadcastStates.waiting_reaction_decision)
+
+    async def test_waiting_attachment_rejects_sticker_when_text_present(self):
+        from handlers.broadcast_handlers import process_attachment
+
+        message = MagicMock(spec=TgMessage)
+        message.photo = None
+        message.video = None
+        message.document = None
+        message.animation = None
+        message.sticker = MagicMock(file_id="stk_step2")
+        message.answer = AsyncMock()
+
+        state = AsyncMock()
+        state.get_data = AsyncMock(return_value={"text": "Hola mundo"})
+        state.update_data = AsyncMock()
+        state.set_state = AsyncMock()
+
+        await process_attachment(message, state)
+
+        state.update_data.assert_not_awaited()
+        state.set_state.assert_not_awaited()
+        message.answer.assert_awaited_once()
+        assert "sticker" in message.answer.await_args.args[0].lower()

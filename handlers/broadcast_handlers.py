@@ -54,15 +54,27 @@ def validate_broadcast_content_for_send(data: dict) -> str | None:
     raw_text = data.get("text") or ""
     has_attachment = data.get("has_attachment", False)
     attachment_file_id = data.get("attachment_file_id")
-    sends_with_caption = bool(has_attachment and attachment_file_id)
+    attachment_type = data.get("attachment_type")
+    sends_with_attachment = bool(has_attachment and attachment_file_id)
+    is_sticker = sends_with_attachment and attachment_type == "sticker"
 
-    if not raw_text.strip() and not sends_with_caption:
-        return "Agregue texto al mensaje o adjunte una foto/archivo antes de enviar."
+    if not raw_text.strip() and not sends_with_attachment:
+        return "Agregue texto al mensaje o adjunte una foto, archivo o sticker antes de enviar."
+
+    if is_sticker:
+        if raw_text.strip():
+            return (
+                "Telegram no permite texto junto con un sticker. "
+                "Envíe el sticker sin texto o use otro tipo de adjunto."
+            )
+        return None
 
     text_length = measure_telegram_text_length(raw_text)
-    max_length = TELEGRAM_CAPTION_MAX_LENGTH if sends_with_caption else TELEGRAM_MESSAGE_MAX_LENGTH
+    max_length = (
+        TELEGRAM_CAPTION_MAX_LENGTH if sends_with_attachment else TELEGRAM_MESSAGE_MAX_LENGTH
+    )
     if text_length > max_length:
-        if sends_with_caption:
+        if sends_with_attachment:
             return (
                 f"El texto es demasiado largo para ir con un adjunto: {text_length} de "
                 f"{max_length} caracteres. Acórtelo o envíelo sin adjunto."
@@ -92,6 +104,13 @@ async def send_broadcast_to_channel(
         "parse_mode": "HTML",
     }
     if has_attachment and attachment_file_id:
+        if attachment_type == "sticker":
+            return await bot.send_sticker(
+                chat_id=channel_id,
+                sticker=attachment_file_id,
+                reply_markup=reply_markup,
+                protect_content=protect_content,
+            )
         if attachment_type == "photo":
             return await bot.send_photo(
                 photo=attachment_file_id, caption=text, protect_content=protect_content, **common
@@ -382,6 +401,16 @@ Envíe el texto que desea publicar. Puede usar:
 @router.message(BroadcastStates.waiting_text)
 async def process_broadcast_text(message: Message, state: FSMContext):
     """Procesa el texto del mensaje (nativo Telegram o HTML → HTML canónico)."""
+    if message.sticker:
+        await state.update_data(
+            text="",
+            has_attachment=True,
+            attachment_type="sticker",
+            attachment_file_id=message.sticker.file_id,
+        )
+        await ask_for_reactions(message, state)
+        return
+
     raw_text, entities = extract_message_text_and_entities(message)
     text = resolve_broadcast_text_to_html(raw_text, entities)
 
@@ -451,7 +480,8 @@ async def want_attachment(callback: CallbackQuery, state: FSMContext):
 Puede enviar:
 • Foto
 • Video
-• Documento/Archivo""",
+• Documento/Archivo
+• Sticker""",
             reply_markup=broadcast_back_keyboard("waiting_attachment"),
             parse_mode="HTML",
         )
@@ -489,11 +519,24 @@ async def process_attachment(message: Message, state: FSMContext):
     elif message.animation:
         file_id = message.animation.file_id
         attachment_type = "animation"
+    elif message.sticker:
+        data = await state.get_data()
+        if (data.get("text") or "").strip():
+            await message.answer(
+                "🎩 <b>Lucien:</b>\n\n"
+                "<i>Telegram no permite combinar texto con un sticker.\n"
+                "Vuelva atrás para quitar el texto o envíe una foto, video, documento o GIF...</i>",
+                reply_markup=cancel_keyboard(),
+                parse_mode="HTML",
+            )
+            return
+        file_id = message.sticker.file_id
+        attachment_type = "sticker"
     else:
         await message.answer(
             "🎩 <b>Lucien:</b>\n\n"
             "<i>No pude reconocer el tipo de archivo.\n"
-            "Por favor envíe una foto, video o documento...</i>",
+            "Por favor envíe una foto, video, documento o sticker...</i>",
             reply_markup=cancel_keyboard(),
             parse_mode="HTML",
         )
