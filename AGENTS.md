@@ -1,5 +1,21 @@
 # 🎩 AGENTS.md - Documentación Técnica de Lucien Bot
 
+## Flujo de ramas (obligatorio)
+
+Doc completo: `/home/ubuntu/stacks/FLUJO_RAMAS.md`.
+
+- `dev` es la rama de integración. Cada cambio va en su propia rama desde `dev`
+  (`feat/…`, `fix/…`, `docs/…`, `chore/…`, `refactor/…`), commit convencional,
+  push de ESA rama y PR contra `dev` (squash merge).
+- Prohibido pushear directo a `dev` o a `main`: GitHub lo rechaza (rama protegida)
+  y el hook local `pre-push` lo bloquea. No trabajes en `main`.
+- `main` es producción: solo entra por PR `dev` → `main` (release, merge commit);
+  ese merge dispara el auto-deploy. Hotfix: rama desde `main`, PR a `main`, y
+  back-merge a `dev`.
+- Antes de mergear un PR: CI verde y revisión registrada en el PR con veredicto
+  (en Claude Code, `/revisar-pr`). Herramientas: `scripts/nueva-rama.sh`,
+  `scripts/cerrar-pr.sh` en `/home/ubuntu/stacks/scripts/`.
+
 > **Versión:** 1.0
 >
 > **Última actualización:** Diciembre 2026
