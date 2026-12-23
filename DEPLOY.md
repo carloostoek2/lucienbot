@@ -38,7 +38,7 @@ En sesiones sin el grupo `docker` activo, usa `sg docker -c '...'` o el wrapper 
 - Requiere aprobación explícita antes de ejecutarlo contra producción.
 - Respalda la base de datos, construye con tag `YYYYMMDD-<shortsha>` (o el tag indicado), levanta con `up -d` (nunca `down`/`down -v`), espera `healthy` y `lucienbot-migrate` con exit 0, corre smoke tests y hace rollback automático a `.last_successful_tag` si falla. El rollback restaura la imagen, no el esquema ni los datos migrados.
 - Un push a `main` dispara el webhook de GitHub → Komodo Action `autodeploy` → `autodeploy.sh lucienbot` → `git fetch` + `merge --ff-only` → `deploy.sh`. Si hay cambios locales sin commit en archivos versionados (`ALLOW_DIRTY=""`), autodeploy aborta sin tocar producción y avisa por Telegram. Para pausar, edita `ENABLED_STACKS` en `/home/ubuntu/stacks/scripts/autodeploy.conf`.
-- Cada cambio se commitea y se pushea a `main`; el push dispara el autodeploy en producción, así que deja el repo limpio antes de empujar y no reescribas historia publicada.
+- Los cambios entran por PR a `dev` y llegan a `main` con el PR de release `dev` → `main` (ver «Flujo de ramas»); ese merge dispara el autodeploy en producción, así que deja el repo limpio antes de empujar y no reescribas historia publicada.
 
 ---
 
