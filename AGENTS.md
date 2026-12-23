@@ -1,5 +1,21 @@
 # 🎩 AGENTS.md - Documentación Técnica de Lucien Bot
 
+## Flujo de ramas (obligatorio)
+
+Doc completo: `/home/ubuntu/stacks/FLUJO_RAMAS.md`.
+
+- `dev` es la rama de integración. Cada cambio va en su propia rama desde `dev`
+  (`feat/…`, `fix/…`, `docs/…`, `chore/…`, `refactor/…`), commit convencional,
+  push de ESA rama y PR contra `dev` (squash merge).
+- Prohibido pushear directo a `dev` o a `main`: GitHub lo rechaza (rama protegida)
+  y el hook local `pre-push` lo bloquea. No trabajes en `main`.
+- `main` es producción: solo entra por PR `dev` → `main` (release, merge commit);
+  ese merge dispara el auto-deploy. Hotfix: rama desde `main`, PR a `main`, y
+  back-merge a `dev`.
+- Antes de mergear un PR: CI verde y revisión registrada en el PR con veredicto
+  (en Claude Code, `/revisar-pr`). Herramientas: `scripts/nueva-rama.sh`,
+  `scripts/cerrar-pr.sh` en `/home/ubuntu/stacks/scripts/`.
+
 > **Versión:** 1.0
 >
 > **Última actualización:** Diciembre 2026
@@ -385,7 +401,7 @@ El stack de producción usa `compose.yaml` en `/home/ubuntu/stacks/lucienbot/` c
 - Operación diaria, respaldos, validaciones y reglas de seguridad: [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md) y `/home/ubuntu/stacks/AGENTS.md`.
 - Revisar estado: `stackctl list`, `stackctl ps lucienbot`, `stackctl health lucienbot`, `stackctl logs lucienbot bot`.
 - Despliegue versionado: `/home/ubuntu/stacks/scripts/deploy.sh lucienbot [--tag <version>] [--skip-build] [--dry-run]` (con aprobación explícita). Respalda la DB, construye con tag, levanta con `up -d`, espera `healthy`/one-shot exit 0, corre smoke tests y hace rollback de imagen a `.last_successful_tag` si falla. Las migraciones Alembic son one-way.
-- Auto-deploy: un push a `main` dispara Komodo Action `autodeploy` → `autodeploy.sh lucienbot` → `deploy.sh`. Si hay cambios locales sin commit en archivos versionados (`ALLOW_DIRTY=""`), aborta y avisa por Telegram. Cada cambio se commitea y se pushea a `main`; el push dispara el autodeploy en producción, así que deja el repo limpio antes de empujar.
+- Auto-deploy: un push a `main` dispara Komodo Action `autodeploy` → `autodeploy.sh lucienbot` → `deploy.sh`. Si hay cambios locales sin commit en archivos versionados (`ALLOW_DIRTY=""`), aborta y avisa por Telegram. Los cambios entran por PR a `dev` y llegan a `main` con el PR de release `dev` → `main` (ver «Flujo de ramas»); ese merge dispara el autodeploy en producción, así que deja el repo limpio antes de empujar.
 - Prohibido: `docker compose down`, `down -v`, `docker volume rm`, `docker rm -f`, `prune` y cualquier mutación sin aprobación explícita.
 - Rollback de emergencia a Railway: solo con aprobación explícita, ver `/home/ubuntu/repos/MIGRACION_RAILWAY_RUNBOOK.md`.
 

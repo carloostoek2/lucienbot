@@ -152,7 +152,7 @@ make run
 El despliegue actual es Docker Compose en `/home/ubuntu/stacks/lucienbot/` y está documentado en [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md). El servicio one-shot `lucienbot-migrate` ejecuta `alembic upgrade head` antes de arrancar `lucienbot-bot`.
 
 - Despliegue versionado: `/home/ubuntu/stacks/scripts/deploy.sh lucienbot [--tag <version>] [--skip-build] [--dry-run]` (con aprobación explícita). Respalda la base de datos, construye la imagen con tag `YYYYMMDD-<shortsha>`, hace `up -d`, espera `healthy`/exit 0, corre smoke tests y hace rollback de imagen a `.last_successful_tag` si algo falla. Las migraciones Alembic son one-way.
-- Auto-deploy: un push a `main` dispara el webhook de GitHub → Komodo Action `autodeploy` → `autodeploy.sh lucienbot` → `deploy.sh`. Si hay cambios locales sin commit en archivos versionados (`ALLOW_DIRTY=""`), aborta y avisa por Telegram. Cada cambio se commitea y se pushea a `main`; el push dispara el autodeploy en producción, así que deja el repo limpio antes de empujar.
+- Auto-deploy: un push a `main` dispara el webhook de GitHub → Komodo Action `autodeploy` → `autodeploy.sh lucienbot` → `deploy.sh`. Si hay cambios locales sin commit en archivos versionados (`ALLOW_DIRTY=""`), aborta y avisa por Telegram. Los cambios entran por PR a `dev` y llegan a `main` con el PR de release `dev` → `main` (ver «Flujo de ramas»); ese merge dispara el autodeploy en producción, así que deja el repo limpio antes de empujar.
 
 ### Histórico: Railway
 

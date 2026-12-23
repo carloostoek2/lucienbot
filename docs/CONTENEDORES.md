@@ -126,7 +126,7 @@ Un push a `main` dispara este flujo:
 
 Para pausar el auto-deploy de un stack, edita `ENABLED_STACKS` en `/home/ubuntu/stacks/scripts/autodeploy.conf`.
 
-**Importante:** cualquier push a `main` despliega en producción. Cada cambio se commitea y se pushea a `main`; deja el repo limpio antes de empujar y no reescribas historia publicada. El workflow de CI de GitHub también corre en push/PR, pero el despliegue es el webhook de Komodo.
+**Importante:** los cambios llegan a `main` por el PR de release `dev` → `main` (ver `/home/ubuntu/stacks/FLUJO_RAMAS.md`), y ese merge despliega en producción. Deja el repo limpio antes de empujar y no reescribas historia publicada. El workflow de CI de GitHub corre en push/PR de `main` y `dev`.
 
 ---
 
@@ -200,7 +200,7 @@ make verify
 2. **Datos y contenedores:** prohibido `docker compose down`, `docker compose down -v`, `docker volume rm`, `docker rm -f`, `docker system prune`, borrar volúmenes, bases, respaldos o archivos de datos. Detener, reiniciar, reconstruir, migrar o desplegar es mutante y requiere aprobación explícita.
 3. **Alcance:** no toques `cloudflared-edge` ni el stack `edge` (solo `list`/`ps` de solo lectura) ni otros stacks fuera de la tarea.
 4. **Producción:** no despliegues, reconstruyas, migres, reinicies ni detengas producción sin aprobación explícita. Primero inspecciona y propón.
-5. **Git:** cada cambio se commitea y se pushea a `main` (Conventional Commits). Un push a `main` dispara el auto-deploy de producción; deja el repo limpio antes de empujar.
+5. **Git:** cada cambio se commitea en su propia rama desde `dev` y entra por PR a `dev` (Conventional Commits); el merge del PR de release `dev` → `main` dispara el auto-deploy de producción; deja el repo limpio antes de empujar.
 6. **Docker y privilegios:** usa `sg docker -c "..."` o `stackctl`. No concedas acceso a `/var/run/docker.sock` a agentes fuera del host, no montes el socket en contenedores y no uses contenedores privilegiados.
 7. **Comandos destructivos:** no ejecutes `rm -rf`, `chmod`/`chown` masivos, `kill`, `docker exec` arbitrario ni scripts descargados sin revisión.
 8. **Validaciones:** no instales paquetes pesados ni modifiques lockfiles para correr checks; usa las herramientas existentes o los contenedores efímeros aislados de `check-all.sh`.

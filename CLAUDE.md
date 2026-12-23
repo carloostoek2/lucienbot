@@ -1,5 +1,15 @@
 # Lucien Bot
 
+## Flujo de ramas (obligatorio)
+
+Doc completo: `/home/ubuntu/stacks/FLUJO_RAMAS.md`. Cada cambio va en su propia
+rama desde `dev` (`feat/…`, `fix/…`, `docs/…`, `chore/…`, `refactor/…`), push de
+ESA rama y PR contra `dev` (squash merge). **Nunca** push directo a `dev` ni a
+`main` (rama protegida en GitHub + hook `pre-push`). `main` solo recibe el PR de
+release `dev` → `main`, que dispara el auto-deploy. Hotfix: rama desde `main`, PR
+a `main`, back-merge a `dev`. Antes de mergear: CI verde y revisión con veredicto
+en el PR.
+
 Telegram bot gamificado para la comunidad de Señorita Kinky (Diana Hernández). Gestiona suscripciones VIP, canales de contenido, sistema de gamificación con besitos, misiones, tienda virtual, promociones y narrativa interactiva con arquetipos de personajes.
 
 **Entry point:** `python bot.py`
@@ -110,7 +120,7 @@ El runtime actual de Lucien Bot es Docker Compose en `/home/ubuntu/stacks/lucien
 - **Servicios:** `lucienbot-bot` (Python/aiogram, polling, healthcheck interno `http://127.0.0.1:8080/health`, sin puertos publicados), `lucienbot-postgres`, `lucienbot-redis` y `lucienbot-migrate` one-shot (`alembic upgrade head`). Red propia `lucienbot_net`; nada en la red `edge`.
 - **Estado y logs (solo lectura):** `stackctl list`, `stackctl ps lucienbot`, `stackctl health lucienbot`, `stackctl logs lucienbot bot` (o `postgres`, `redis`, `migrate`). En sesiones sin grupo `docker` activo, usa `sg docker -c '...'` o el wrapper `/home/ubuntu/stacks/scripts/stackctl`.
 - **Despliegue:** `/home/ubuntu/stacks/scripts/deploy.sh lucienbot [--tag <version>] [--skip-build] [--dry-run]` (requiere aprobación explícita). Respalda la DB, construye con tag `YYYYMMDD-<shortsha>` (o el tag indicado), hace `up -d`, espera `healthy`/one-shot exit 0, corre smoke tests y hace rollback a `.last_successful_tag` si falla. Las migraciones Alembic son one-way.
-- **Auto-deploy:** un push a `main` dispara el webhook de GitHub → Komodo Action `autodeploy` → `autodeploy.sh lucienbot` → `git fetch` + `merge --ff-only` → `deploy.sh`. Si hay cambios locales sin commit en archivos versionados (`ALLOW_DIRTY=""`), aborta y avisa por Telegram. Pausa con `ENABLED_STACKS` en `/home/ubuntu/stacks/scripts/autodeploy.conf`. Cada cambio se commitea y se pushea a `main`; el push dispara el auto-deploy en producción, así que deja el repo limpio antes de empujar.
+- **Auto-deploy:** un push a `main` dispara el webhook de GitHub → Komodo Action `autodeploy` → `autodeploy.sh lucienbot` → `git fetch` + `merge --ff-only` → `deploy.sh`. Si hay cambios locales sin commit en archivos versionados (`ALLOW_DIRTY=""`), aborta y avisa por Telegram. Pausa con `ENABLED_STACKS` en `/home/ubuntu/stacks/scripts/autodeploy.conf`. Los cambios entran por PR a `dev` y llegan a `main` con el PR de release `dev` → `main` (ver «Flujo de ramas»); ese merge dispara el auto-deploy en producción, así que deja el repo limpio antes de empujar.
 - **Secretos:** están en `/home/ubuntu/stacks/lucienbot/secrets/` (`700`/`600`) y se montan en `/run/secrets`; `entrypoint.sh` los exporta. Nunca leas, imprimas, copies ni cites valores de `secrets/`, `.env` o `app.env`. `.env`/`app.env` solo contienen configuración no sensible.
 - **Prohibido:** `docker compose down`, `down -v`, `docker volume rm`, `docker rm -f`, `prune`; reiniciar, detener, reconstruir, migrar o desplegar sin aprobación explícita; `docker exec` arbitrario; tocar `cloudflared-edge` o el stack `edge`.
 - **Respaldos:** `bot-backups.timer` diario 03:30 UTC y `bot-restore-test.timer` semanal domingo 04:30 UTC; dumps en `/home/ubuntu/backups/scheduled/`. Antes de cambios manuales, respaldo `pre-ajuste` en `/home/ubuntu/backups/pre-ajuste-<fecha>/lucienbot/`.
